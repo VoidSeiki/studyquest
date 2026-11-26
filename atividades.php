@@ -1,45 +1,38 @@
 <?php
-require_once 'includes/config.php';
+require_once __DIR__ . '/includes/config.php';
+$usuario_logado = exigir_login();
+
 $page_title = 'Atividades';
 $active_menu = 'atividades';
-require 'includes/header.php';
+$topbar_title = 'Atividades de Estudo';
 
-$materias = array_unique(array_column($atividades, 'materia'));
+$atividades = listar_atividades_usuario($usuario_logado['id']);
+$materias = array_values(array_unique(array_column($atividades, 'materia')));
+
+require __DIR__ . '/includes/app_top.php';
 ?>
 
-<div class="app-shell">
-    <?php require 'includes/sidebar.php'; ?>
-
-    <div class="main-content">
-        <div class="topbar">
-            <div style="display:flex; align-items:center; gap:10px;">
-                <button class="hamburger">☰</button>
-                <h1>Atividades de Estudo</h1>
-            </div>
-            <div class="topbar-right">
-                <div class="avatar" style="background:<?php echo $usuario_logado['avatar_cor']; ?>">
-                    <?php echo $usuario_logado['iniciais']; ?>
+            <?php if (!$atividades): ?>
+                <div class="card card-pad empty-state">
+                    <div class="empty-ico">📭</div>
+                    <p>Nenhuma atividade publicada no momento.</p>
                 </div>
-            </div>
-        </div>
-
-        <div class="page-body">
-
+            <?php else: ?>
             <div class="filter-row">
-                <button class="chip active" data-filter="todas">Todas</button>
+                <button type="button" class="chip active" data-filter="todas">Todas</button>
                 <?php foreach ($materias as $m): ?>
-                    <button class="chip" data-filter="<?php echo htmlspecialchars($m); ?>"><?php echo htmlspecialchars($m); ?></button>
+                    <button type="button" class="chip" data-filter="<?= e($m) ?>"><?= e($m) ?></button>
                 <?php endforeach; ?>
             </div>
 
             <div class="activity-grid">
                 <?php foreach ($atividades as $a): ?>
-                <div class="activity-card" data-materia="<?php echo htmlspecialchars($a['materia']); ?>">
+                <div class="activity-card" data-materia="<?= e($a['materia']) ?>">
                     <div class="a-top">
-                        <div class="a-ico" style="background:<?php echo $a['cor']; ?>22; color:<?php echo $a['cor']; ?>;"><?php echo $a['icone']; ?></div>
-                        <?php if ($a['progresso'] >= 100): ?>
-                            <span class="badge badge-success">Concluída</span>
-                        <?php elseif ($a['progresso'] > 0): ?>
+                        <div class="a-ico" style="background:<?= e($a['cor']) ?>22; color:<?= e($a['cor']) ?>;"><?= e($a['icone']) ?></div>
+                        <?php if ($a['aprovada']): ?>
+                            <span class="badge badge-success">Concluída<?= $a['melhor'] !== null ? ' · ' . (int) $a['melhor'] . '%' : '' ?></span>
+                        <?php elseif ($a['tentativa_andamento'] !== null): ?>
                             <span class="badge badge-warning">Em andamento</span>
                         <?php else: ?>
                             <span class="badge badge-muted">Não iniciada</span>
@@ -47,34 +40,33 @@ $materias = array_unique(array_column($atividades, 'materia'));
                     </div>
 
                     <div>
-                        <h3><?php echo htmlspecialchars($a['titulo']); ?></h3>
+                        <h3><?= e($a['titulo']) ?></h3>
                         <div class="a-meta">
-                            <span>📘 <?php echo htmlspecialchars($a['materia']); ?></span>
-                            <span>⏱ <?php echo $a['duracao']; ?></span>
-                            <span>📊 <?php echo $a['dificuldade']; ?></span>
+                            <span>📘 <?= e($a['materia']) ?></span>
+                            <span>🧩 <?= e($a['tipo']) ?></span>
+                            <span>⏱ <?= e($a['duracao']) ?></span>
+                            <span>📊 <?= e($a['dificuldade']) ?></span>
+                            <span>❓ <?= (int) $a['n_questoes'] ?> questões</span>
                         </div>
                     </div>
 
-                    <?php if ($a['progresso'] > 0 && $a['progresso'] < 100): ?>
-                    <div class="progress-track"><div class="progress-fill" style="width:<?php echo $a['progresso']; ?>%"></div></div>
+                    <?php if ($a['tentativa_andamento'] !== null): ?>
+                    <div class="progress-track"><div class="progress-fill" style="width:<?= (int) $a['progresso'] ?>%"></div></div>
                     <?php endif; ?>
 
                     <div class="a-footer">
-                        <span class="xp-tag">+<?php echo $a['xp']; ?> XP</span>
-                        <?php if ($a['progresso'] >= 100): ?>
-                            <a href="recompensa.php?atividade=<?php echo $a['id']; ?>" class="btn btn-ghost btn-sm">Revisar</a>
+                        <span class="xp-tag"><?= $a['aprovada'] ? 'XP já recebido' : '+' . (int) $a['xp'] . ' XP' ?></span>
+                        <?php if ($a['tentativa_andamento'] !== null): ?>
+                            <a href="realizar.php?tentativa=<?= (int) $a['tentativa_andamento'] ?>" class="btn btn-primary btn-sm">Continuar</a>
+                        <?php elseif ($a['aprovada']): ?>
+                            <a href="atividade.php?id=<?= (int) $a['id'] ?>" class="btn btn-ghost btn-sm">Revisar</a>
                         <?php else: ?>
-                            <a href="recompensa.php?atividade=<?php echo $a['id']; ?>" class="btn btn-primary btn-sm">
-                                <?php echo $a['progresso'] > 0 ? 'Continuar' : 'Iniciar'; ?>
-                            </a>
+                            <a href="atividade.php?id=<?= (int) $a['id'] ?>" class="btn btn-primary btn-sm">Iniciar</a>
                         <?php endif; ?>
                     </div>
                 </div>
                 <?php endforeach; ?>
             </div>
+            <?php endif; ?>
 
-        </div>
-    </div>
-</div>
-
-<?php require 'includes/footer.php'; ?>
+<?php require __DIR__ . '/includes/app_bottom.php'; ?>

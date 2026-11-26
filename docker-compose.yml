@@ -1,0 +1,43 @@
+# StudyQuest - ambiente de desenvolvimento com Docker
+#   docker compose up -d --build        -> sobe aplicação + banco
+#   http://localhost:8080               -> aplicação
+# As senhas abaixo são APENAS de desenvolvimento local; para mudar, copie
+# .env.example para .env e edite (o .env não deve ser versionado).
+
+services:
+  web:
+    build: .
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    environment:
+      SQ_DB_HOST: db
+      SQ_DB_PORT: "3306"
+      SQ_DB_NAME: studyquest
+      SQ_DB_USER: ${DB_USER:-studyquest}
+      SQ_DB_PASS: ${DB_PASSWORD:-studyquest_dev}
+      SQ_DEBUG: ${SQ_DEBUG:-false}
+    volumes:
+      - .:/var/www/html          # edite os arquivos e recarregue o navegador
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: studyquest
+      MARIADB_USER: ${DB_USER:-studyquest}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-studyquest_dev}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev}
+    volumes:
+      - db_data:/var/lib/mysql
+      # Executado automaticamente SOMENTE na primeira criação do volume
+      - ./database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db_data:

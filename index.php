@@ -1,7 +1,9 @@
 <?php
-require_once 'includes/config.php';
+require_once __DIR__ . '/includes/config.php';
 $page_title = 'Início';
-require 'includes/header.php';
+$stats = estatisticas_publicas();
+$logado = usuario_atual() !== null;
+require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="container">
@@ -11,10 +13,16 @@ require 'includes/header.php';
             StudyQuest
         </div>
         <nav class="landing-nav-actions">
-            <a href="login.php?tab=login" class="btn btn-outline">Entrar</a>
-            <a href="login.php?tab=cadastro" class="btn btn-primary">Cadastrar</a>
+            <?php if ($logado): ?>
+                <a href="dashboard.php" class="btn btn-primary">Ir para o Dashboard</a>
+            <?php else: ?>
+                <a href="login.php?tab=login" class="btn btn-outline">Entrar</a>
+                <a href="login.php?tab=cadastro" class="btn btn-primary">Cadastrar</a>
+            <?php endif; ?>
         </nav>
     </header>
+
+    <?php flash_render(); ?>
 
     <section class="hero">
         <div>
@@ -25,22 +33,29 @@ require 'includes/header.php';
                 ranking com seus colegas — tudo enquanto aprende de verdade.
             </p>
             <div class="hero-actions">
-                <a href="login.php?tab=cadastro" class="btn btn-primary">Cadastrar</a>
-                <a href="login.php?tab=login" class="btn btn-ghost">Entrar</a>
+                <?php if ($logado): ?>
+                    <a href="atividades.php" class="btn btn-primary">Continuar Estudando</a>
+                <?php else: ?>
+                    <a href="login.php?tab=cadastro" class="btn btn-primary">Cadastrar</a>
+                    <a href="login.php?tab=login" class="btn btn-ghost">Entrar</a>
+                <?php endif; ?>
             </div>
         </div>
 
         <div class="hero-visual">
             <div class="mock-card">
-                <strong>Nível 12</strong>
-                <div class="xp-bar-track"><div class="xp-bar-fill" style="width:82%"></div></div>
-                <small>2.450 / 3.000 XP</small>
+                🎓 <strong><?= fmt_num($stats['alunos']) ?></strong> estudantes na plataforma
             </div>
             <div class="mock-card">
-                🔥 Sequência de 8 dias estudando
+                📚 <strong><?= fmt_num($stats['atividades']) ?></strong> atividades disponíveis ·
+                <strong><?= fmt_num($stats['concluidas']) ?></strong> conclusões
             </div>
             <div class="mock-card">
-                🏆 #3 no ranking geral — 4.800 XP
+                <?php if ($stats['lider']): ?>
+                    🏆 Líder do ranking: <strong><?= e($stats['lider']['nome']) ?></strong> — <?= fmt_num($stats['lider']['xp']) ?> XP
+                <?php else: ?>
+                    🏆 O ranking está esperando por você!
+                <?php endif; ?>
             </div>
         </div>
     </section>
@@ -54,7 +69,7 @@ require 'includes/header.php';
         <div class="feature-card">
             <div class="icon">📈</div>
             <h3>Acompanhe seu progresso</h3>
-            <p>Metas diárias, sequência de estudos e níveis para você ver sua evolução em tempo real.</p>
+            <p>Metas diárias e semanais, sequência de estudos e níveis para você ver sua evolução em tempo real.</p>
         </div>
         <div class="feature-card">
             <div class="icon">🏅</div>
@@ -70,8 +85,8 @@ require 'includes/header.php';
     </div>
 
     <footer class="landing-footer">
-        StudyQuest &copy; <?php echo date('Y'); ?> — Protótipo de interface, dados fictícios para fins de demonstração.
+        StudyQuest &copy; <?= date('Y') ?> — Plataforma de estudos gamificada.
     </footer>
 </div>
 
-<?php require 'includes/footer.php'; ?>
+<?php require __DIR__ . '/includes/footer.php'; ?>
